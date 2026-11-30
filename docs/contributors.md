@@ -3,11 +3,11 @@ further since 2019 by [Thomas Jakobi](https://github.com/jako).
 
 Many thanks to all who contributed, whether by creating pull requests, submitting bug reports, or donating.
 
-## Donate
+!!! donate "Donate"
 
-If CronManager is useful for you and you want to support its further development,
-you can make a donation via:
+    If CronManager is useful for you and you want to support its further development,
+    you can make a donation via:
 
-- [GitHub Sponsors](https://github.com/sponsors/Jako)
-- [Open Collective](https://opencollective.com/treehillstudio)
-- [Ko-fi](https://ko-fi.com/treehillstudio)
+    [:simple-githubsponsors: GitHub Sponsors](https://github.com/sponsors/Jako){ .md-button }
+    [:simple-opencollective: Open Collective](https://opencollective.com/treehillstudio){ .md-button }
+    [:simple-kofi: Ko-fi](https://ko-fi.com/treehillstudio){ .md-button }
