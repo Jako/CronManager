@@ -300,7 +300,8 @@ class CronMananagerCronRunProcessor extends Processor
             if ($cacheManager->get('logpurge', $cacheOptions)) {
                 return;
             }
-            $cacheManager->set('logpurge', time(), 3600, $cacheOptions);
+            $now = time();
+            $cacheManager->set('logpurge', $now, 3600, $cacheOptions);
         }
 
         $c = [
