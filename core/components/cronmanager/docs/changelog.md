@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Don't expose server paths in the manager page options
 - Require a non-empty `cronmanager.cronjob_id` for web access to cron.php
 - Return exit code 1 if a cronjob reports an error
+- Describe the time limit of the webcronjob and the `cronmanager.purge_running` setting in the docs
 
 ### Fixed
 

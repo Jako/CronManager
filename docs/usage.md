@@ -30,6 +30,19 @@ We advise you to execute it on every minute, every day in every month (* to all:
 m h dom mon dow). But if you're sure, that there are no needs for an every
 minute cronjob, you could change the crontab interval to your own needs.
 
+!!! note "Time limit and cronjobs that no longer respond"
+
+    A cronjob is flagged as running while its snippet is executed. If the
+    execution is terminated by the server (i.e. by the `max_execution_time` of
+    PHP, which mostly applies to the webcronjob call and can't be changed on many
+    shared hostings), the cronjob stays flagged as running and is not executed
+    again, until the time set in the system setting `cronmanager.purge_running`
+    (60 minutes by default) has passed. Lower that setting to get such a cronjob
+    running again sooner, but keep it higher than the longest runtime of your
+    cronjobs. Otherwise a cronjob, that is still running, is reset and started a
+    second time. Calling `cron.php` with the php command of the crontab usually
+    has no time limit.
+
 ## Custom Manager Page 
 
 To use the component, navigate to your manager and click on "Extras > CronManager".
