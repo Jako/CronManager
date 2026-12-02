@@ -24,7 +24,28 @@ https://your.domain/assets/components/cronmanager/cron.php?cronjob_id=xxx
 ```
 
 The value xxx has to be filled with the random string in the MODX system setting
-`cronmanager.cronjob_id`
+`cronmanager.cronjob_id`. The web access is refused, as long as that setting is
+empty. A random value is set on the installation of CronManager.
+
+!!! warning "Upgrade from an older version"
+
+    An upgrade keeps the existing value of `cronmanager.cronjob_id`. Versions
+    before 1.5.2 created this value from the installation time, which can be
+    guessed. Replace it with a long random string, if the cron script is called
+    via URL.
+
+The following optional parameters are supported by the cron script. In the URL
+they are added as request parameters (`&job=3&force=1`), on the command line as
+`key=value` arguments (`php cron.php job=3 force=1`):
+
+| Parameter | Description                                                                                                          |
+|-----------|----------------------------------------------------------------------------------------------------------------------|
+| job       | The id of a single cronjob. Only this cronjob is executed.                                                           |
+| force     | If set to `1` or `true`, the cronjobs are executed regardless of their next run (but not if they are still running). |
+
+The cron script called on the command line returns the exit code `0`, or `1` if
+at least one cronjob failed (the snippet threw an error or reported
+`"error": true` in its output).
 
 We advise you to execute it on every minute, every day in every month (* to all:
 m h dom mon dow). But if you're sure, that there are no needs for an every
@@ -101,12 +122,12 @@ instance to i.e. disable the cron job.
 
 CronManager uses the following system settings in the namespace `cronmanager`:
 
-| Key                         | Name                     | Description                                                                                                                                                                                                                 | Default |
-|-----------------------------|--------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------|
-| cronmanager.cronjob_id      | Cronjob ID               | String, that has to be added to the cronjob URL as cronjob_id parameter.                                                                                                                                                    | -       |
-| cronmanager.daylight_saving | Consider Daylight Saving | When calculating the next run of the cron job, take daylight saving time into account (only used if the interval between two runs is greater than 60 minutes)                                                               | No      |
-| cronmanager.debug           | Debug                    | Log debug information in the MODX error log.                                                                                                                                                                                | No      |
-| cronmanager.log_keep_errors | Keep Error Logs | Don't delete logs of failed cronjob runs in the automatic log cleanup. | Yes |
-| cronmanager.log_retention_days | Log Retention Days | Number of days after which the cronjob logs are deleted automatically. 0 disables the automatic log cleanup. The cleanup runs at most once an hour when the cron script is called. | 0 |
-| cronmanager.pass_modcronjob | Pass modCronjob          | Pass the modCronjob instance to the executed snippet in the CronManagerJob snippet property. Disable the option if the cronjob snippet throws an “Object of class modCronjob_mysql could not be converted to string” error. | No      |
-| cronmanager.purge_running   | Purge Running Cronjobs   | Number of minutes after which running cronjobs are cleaned up in order to reset cronjobs that are no longer responding.                                                                                                     | 60      |
+| Key                            | Name                     | Description                                                                                                                                                                                                                 | Default |
+|--------------------------------|--------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------|
+| cronmanager.cronjob_id         | Cronjob ID               | String, that has to be added to the cronjob URL as cronjob_id parameter. The web access to the cron script is refused, if the setting is empty.                                                                             | -       |
+| cronmanager.daylight_saving    | Consider Daylight Saving | When calculating the next run of the cron job, take daylight saving time into account (only used if the interval between two runs is greater than 60 minutes)                                                               | No      |
+| cronmanager.debug              | Debug                    | Log debug information in the MODX error log.                                                                                                                                                                                | No      |
+| cronmanager.log_keep_errors    | Keep Error Logs          | Don’t delete logs of failed cronjob runs in the automatic log cleanup.                                                                                                                                                      | Yes     |
+| cronmanager.log_retention_days | Log Retention Days       | Number of days after which the cronjob logs are deleted automatically. 0 disables the automatic log cleanup. The cleanup runs at most once an hour when the cron script is called.                                          | 0       |
+| cronmanager.pass_modcronjob    | Pass modCronjob          | Pass the modCronjob instance to the executed snippet in the CronManagerJob snippet property. Disable the option if the cronjob snippet throws an “Object of class modCronjob_mysql could not be converted to string” error. | No      |
+| cronmanager.purge_running      | Purge Running Cronjobs   | Number of minutes after which running cronjobs are cleaned up in order to reset cronjobs that are no longer responding.                                                                                                     | 60      |

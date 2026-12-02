@@ -6,7 +6,7 @@
  * @subpackage lexicon
  */
 $_lang['setting_cronmanager.cronjob_id'] = 'Cronjob ID';
-$_lang['setting_cronmanager.cronjob_id_desc'] = 'String, that has to be added to the cronjob URL as cronjob_id parameter.';
+$_lang['setting_cronmanager.cronjob_id_desc'] = 'String, that has to be added to the cronjob URL as cronjob_id parameter. The web access to the cron script is refused, if the setting is empty.';
 $_lang['setting_cronmanager.daylight_saving'] = 'Consider Daylight Saving';
 $_lang['setting_cronmanager.daylight_saving_desc'] = 'When calculating the next run of the cron job, take daylight saving time into account (only used if the interval between two runs is greater than 60 minutes)';
 $_lang['setting_cronmanager.debug'] = 'Debug';
