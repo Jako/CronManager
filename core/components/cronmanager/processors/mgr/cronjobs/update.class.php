@@ -18,7 +18,7 @@ class CronManagerCronjobUpdateProcessor extends ObjectUpdateProcessor
      */
     public function beforeSave()
     {
-        $this->object->set('minutes', $this->getProperty('minutes', 1));
+        $this->object->set('minutes', max(1, intval($this->getProperty('minutes', 1))));
         if (!$this->getProperty('nextrun')) {
             $this->object->set('nextrun');
         }

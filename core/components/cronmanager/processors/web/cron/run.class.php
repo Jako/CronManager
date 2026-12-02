@@ -10,17 +10,32 @@ use TreehillStudio\CronManager\Processors\Processor;
 
 class CronMananagerCronRunProcessor extends Processor
 {
+    /** @var array $cliParams Parameters passed as key=value (or --key=value) on the command line */
+    private $cliParams = [];
+
     /**
      * @return string|void
      */
     public function process()
     {
-        // Check cronjob_id in no cli mode
-        if (php_sapi_name() != 'cli' &&
-            (!isset($_REQUEST['cronjob_id']) || $_REQUEST['cronjob_id'] !== $this->cronmanager->getOption('cronjob_id'))
-        ) {
-            $this->modx->log(xPDO::LOG_LEVEL_ERROR, 'The request parameter for cron.php is not set or not equal to the system setting cronmanager.cronjob_id.', '', 'CronManager');
-            return '';
+        $isCli = php_sapi_name() == 'cli';
+
+        if ($isCli) {
+            $argv = isset($_SERVER['argv']) && is_array($_SERVER['argv']) ? array_slice($_SERVER['argv'], 1) : [];
+            foreach ($argv as $arg) {
+                if (strpos($arg, '=') !== false) {
+                    list($key, $value) = explode('=', ltrim($arg, '-'), 2);
+                    $this->cliParams[$key] = $value;
+                }
+            }
+        } else {
+            // Check cronjob_id in no cli mode. An empty cronjob_id setting disables the web access.
+            $expected = $this->cronmanager->getOption('cronjob_id');
+            $given = isset($_REQUEST['cronjob_id']) ? $_REQUEST['cronjob_id'] : null;
+            if (!is_string($expected) || $expected === '' || !is_string($given) || !hash_equals($expected, $given)) {
+                $this->modx->log(xPDO::LOG_LEVEL_ERROR, 'The request parameter for cron.php is not set or not equal to the (non-empty) system setting cronmanager.cronjob_id.', '', 'CronManager');
+                return '';
+            }
         }
 
         $success = true;
@@ -28,18 +43,110 @@ class CronMananagerCronRunProcessor extends Processor
         $success = $this->purgeRunning($success);
         $success = $this->runCronjobs($success);
 
-        if (php_sapi_name() != 'cli') {
+        if (!$isCli) {
             @session_write_close();
-            if (isset($_REQUEST['force']) && $_REQUEST['force']) {
+            if ($this->getParam('force')) {
                 exit(json_encode([
-                    'success' => true
+                    'success' => $success
                 ]));
             } else {
-                exit(isset($rundatetime) ? $rundatetime : date('Y-m-d H:i:s'));
+                exit(date('Y-m-d H:i:s'));
             }
         } else {
             exit($success ? 0 : 1);
         }
+    }
+
+    /**
+     * Get a request parameter (or a cli parameter in cli mode).
+     *
+     * @param string $key
+     * @return mixed
+     */
+    private function getParam($key)
+    {
+        if (isset($_REQUEST[$key])) {
+            return $_REQUEST[$key];
+        }
+        return isset($this->cliParams[$key]) ? $this->cliParams[$key] : null;
+    }
+
+    /**
+     * Parse the properties of a cronjob.
+     *
+     * @param string $properties
+     * @return array
+     */
+    private function parseProperties($properties)
+    {
+        if (empty($properties)) {
+            return [];
+        }
+        /** @var modPropertySet $propset */
+        $propset = $this->modx->getObject('modPropertySet', ['name' => $properties]);
+        if (!empty($propset) && $propset instanceof modPropertySet) {
+            return $propset->getProperties();
+        }
+        $tempProps = json_decode($properties, true);
+        if (!empty($tempProps) && is_array($tempProps)) {
+            return $tempProps;
+        }
+        if (json_decode($properties)) {
+            return [];
+        }
+        $result = [];
+        foreach (explode("\n", $properties) as $line) {
+            if (strpos($line, ':') === false) {
+                continue;
+            }
+            list($key, $value) = explode(':', $line, 2);
+            $key = trim($key);
+            if ($key !== '') {
+                $result[$key] = trim($value);
+            }
+        }
+        return $result;
+    }
+
+    /**
+     * Normalize the snippet output to an array with the keys error and message.
+     *
+     * @param mixed $output
+     * @return array
+     */
+    private function parseResponse($output)
+    {
+        $decoded = is_string($output) ? json_decode($output, true) : null;
+        if (is_array($decoded) && (array_key_exists('error', $decoded) || array_key_exists('message', $decoded))) {
+            $message = isset($decoded['message']) ? $decoded['message'] : '';
+            if (!is_scalar($message)) {
+                $message = json_encode($message);
+            }
+            return [
+                'error' => !empty($decoded['error']),
+                'message' => (string)$message ?: 'No snippet output!',
+            ];
+        }
+        return [
+            'error' => false,
+            'message' => (is_scalar($output) && (string)$output !== '') ? (string)$output : 'No snippet output!',
+        ];
+    }
+
+    /**
+     * Try to mark a cronjob as running. Only one concurrent process can succeed.
+     *
+     * @param modCronjob $cronjob
+     * @return bool
+     */
+    private function claim($cronjob)
+    {
+        $stmt = $this->modx->prepare('UPDATE ' . $this->modx->getTableName('modCronjob') .
+            ' SET `running` = 1, `lastrun` = :lastrun WHERE `id` = :id AND `running` = 0');
+        if (!$stmt || !$stmt->execute([':lastrun' => date('Y-m-d H:i:s'), ':id' => $cronjob->get('id')])) {
+            return false;
+        }
+        return $stmt->rowCount() > 0;
     }
 
     /**
@@ -48,13 +155,16 @@ class CronMananagerCronRunProcessor extends Processor
      */
     private function runCronjobs($success)
     {
+        $force = $this->getParam('force');
+        $job = $this->getParam('job');
+
         // Determine all cronjobs that need to be executed
         $c = $this->modx->newQuery('modCronjob');
         $c->where([
             'active' => true,
             'running' => false,
         ]);
-        if (!isset($_REQUEST['force']) || !$_REQUEST['force']) {
+        if (!$force) {
             $c->where([
                 [
                     'nextrun' => null,
@@ -62,37 +172,24 @@ class CronMananagerCronRunProcessor extends Processor
                 ],
             ]);
         }
-        if (isset($_REQUEST['job']) && $_REQUEST['job']) {
+        if ($job) {
             $c->where([
-                'id' => intval($_REQUEST['job'])
+                'id' => intval($job)
             ]);
         }
         $c->sortby('nextrun');
 
         /** @var modCronjob $cronjob */
-        $cronjobs = $this->modx->getIterator('modCronjob', $c);
+        $cronjobs = $this->modx->getCollection('modCronjob', $c);
         foreach ($cronjobs as $cronjob) {
-            $rundatetime = ($cronjob->get('nextrun')) ? $cronjob->get('nextrun') : date('Y-m-d H:i:s');
-            $properties = $cronjob->get('properties');
-            if (!empty($properties)) {
-                /** @var modPropertySet $propset */
-                $propset = $this->modx->getObject('modPropertySet', ['name' => $properties]);
-                if (!empty($propset) && $propset instanceof modPropertySet) {
-                    $properties = $propset->getProperties();
-                } elseif (json_decode($properties)) {
-                    $tempProps = json_decode($properties, true);
-                    $properties = (!empty($tempProps) && is_array($tempProps)) ? $tempProps : [];
-                } else {
-                    $lines = explode("\n", $properties);
-                    $properties = [];
-                    foreach ($lines as $line) {
-                        list($key, $value) = explode(':', $line);
-                        $properties[trim($key)] = trim($value);
-                    }
-                }
-            } else {
-                $properties = [];
+            // Another process may have started this job in the meantime
+            if (!$this->claim($cronjob)) {
+                continue;
             }
+            $cronjob->set('running', true);
+
+            $rundatetime = ($cronjob->get('nextrun')) ? $cronjob->get('nextrun') : date('Y-m-d H:i:s');
+            $properties = $this->parseProperties($cronjob->get('properties'));
             $properties['CronManager'] = '1';
             if ($this->cronmanager->getOption('pass_modcronjob')) {
                 $properties['CronManagerJob'] = $cronjob;
@@ -103,32 +200,32 @@ class CronMananagerCronRunProcessor extends Processor
             }
             $this->modx->resource = $this->modx->getObject('modResource', $this->modx->getOption('site_start'));
 
-            /** @var modSnippet $snippet */
-            $snippet = $cronjob->getOne('Snippet');
             /**
              * The snippet should output a json array: array('error' => boolean,
              * 'message' => string). If this is not the case, the snippet output is set
              * as message. This makes it possible to indicate in the snippet output
              * whether an error has occurred. This makes it easier to filter logs.
              */
+            $exception = null;
             try {
-                $cronjob->set('running', true);
-                $cronjob->save();
-
-                $response = $snippet->process($properties);
-                if (json_decode($response)) {
-                    $response = json_decode($response, true);
-                } else {
-                    $response = [
-                        'error' => false,
-                        'message' => ($response) ?: 'No snippet output!'
-                    ];
+                /** @var modSnippet $snippet */
+                $snippet = $cronjob->getOne('Snippet');
+                if (!$snippet) {
+                    throw new Exception('The snippet of this cronjob does not exist.');
                 }
+                $response = $this->parseResponse($snippet->process($properties));
             } catch (Exception $e) {
+                $exception = $e;
+            } catch (Throwable $e) {
+                $exception = $e;
+            }
+            if ($exception) {
                 $response = [
                     'error' => true,
-                    'message' => 'Error: ' . $e->getMessage(),
+                    'message' => 'Error: ' . $exception->getMessage(),
                 ];
+            }
+            if ($response['error']) {
                 $success = false;
             }
 
@@ -139,18 +236,20 @@ class CronMananagerCronRunProcessor extends Processor
             $log->set('logdate', $rundatetime);
             $logs = [$log];
 
+            // Make sure the interval is at least one minute, otherwise the loops below never end
+            $minutes = max(1, intval($cronjob->get('minutes')));
+
             $cronjob->set('lastrun', $rundatetime);
-            if ($this->cronmanager->getOption('daylight_saving') && $cronjob->get('minutes') > 60) {
+            if ($this->cronmanager->getOption('daylight_saving') && $minutes > 60) {
                 do {
-                    $rundatetime = date('Y-m-d H:i:s', strtotime($cronjob->get('minutes') . ' minutes', (strtotime($rundatetime))));
+                    $rundatetime = date('Y-m-d H:i:s', strtotime($minutes . ' minutes', (strtotime($rundatetime))));
                 } while (strtotime($rundatetime) < time());
-                $cronjob->set('nextrun', $rundatetime);
             } else {
                 do {
-                    $rundatetime = date('Y-m-d H:i:s', (strtotime($rundatetime) + ($cronjob->get('minutes') * 60)));
+                    $rundatetime = date('Y-m-d H:i:s', (strtotime($rundatetime) + ($minutes * 60)));
                 } while (strtotime($rundatetime) < time());
-                $cronjob->set('nextrun', $rundatetime);
             }
+            $cronjob->set('nextrun', $rundatetime);
             $cronjob->set('running', false);
             $cronjob->addMany($logs);
             $cronjob->save();
@@ -159,18 +258,24 @@ class CronMananagerCronRunProcessor extends Processor
     }
 
     /**
+     * Reset jobs that are flagged as running for too long (lastrun is set when a job is started).
+     *
      * @param bool $success
      * @return bool
      */
     private function purgeRunning($success)
     {
+        $minutes = max(1, intval($this->cronmanager->getOption('purge_running')));
         $c = $this->modx->newQuery('modCronjob');
         $c->where([
             'active' => true,
             'running' => true,
-            'lastrun:<=' => date('Y-m-d H:i:s', strtotime('-' . $this->cronmanager->getOption('purge_running') . ' minutes')),
+            [
+                'lastrun' => null,
+                'OR:lastrun:<=' => date('Y-m-d H:i:s', strtotime('-' . $minutes . ' minutes')),
+            ],
         ]);
-        $cronjobs = $this->modx->getIterator('modCronjob', $c);
+        $cronjobs = $this->modx->getCollection('modCronjob', $c);
         foreach ($cronjobs as $cronjob) {
             $cronjob->set('running', false);
             $cronjob->save();
