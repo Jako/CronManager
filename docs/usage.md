@@ -61,8 +61,11 @@ minute cronjob, you could change the crontab interval to your own needs.
     (60 minutes by default) has passed. Lower that setting to get such a cronjob
     running again sooner, but keep it higher than the longest runtime of your
     cronjobs. Otherwise a cronjob, that is still running, is reset and started a
-    second time. Calling `cron.php` with the php command of the crontab usually
-    has no time limit.
+    second time. If `cron.php` is called with the php command of the crontab,
+    CronManager removes the time limit with `set_time_limit(0)`. That doesn't
+    work, if your hosting has disabled `set_time_limit`. Then the time limit of
+    the php command applies (the `max_execution_time` of the CLI is `0` by
+    default, but some hostings change that).
 
 ## Custom Manager Page 
 

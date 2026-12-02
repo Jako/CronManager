@@ -21,6 +21,10 @@ class CronMananagerCronRunProcessor extends Processor
         $isCli = php_sapi_name() == 'cli';
 
         if ($isCli) {
+            // Remove the time limit of the cli call (it is ignored if the hosting disabled set_time_limit)
+            if (function_exists('set_time_limit')) {
+                @set_time_limit(0);
+            }
             $argv = isset($_SERVER['argv']) && is_array($_SERVER['argv']) ? array_slice($_SERVER['argv'], 1) : [];
             foreach ($argv as $arg) {
                 if (strpos($arg, '=') !== false) {

@@ -28,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fix the `error_only` parameter when purging logs and the validation of ids when removing logs
 - Fix the cronjob grid not refreshing after running a cronjob from the manager
 - Fix a parse error on PHP < 7.1
+- Remove the time limit if the cron script is called on the command line
 
 ## [1.5.1] - 2026-06-01
 
