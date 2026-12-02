@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [1.5.2] - TBA
 
+### Added
+
+- Add the system settings `cronmanager.log_retention_days` and `cronmanager.log_keep_errors` for an automatic cleanup of old cronjob logs
+
 ### Changed
 
 - Don't expose server paths in the manager page options

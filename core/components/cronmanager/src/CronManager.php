@@ -101,6 +101,8 @@ class CronManager
             'cronjob_id' => $this->getOption('cronjob_id', $options, false),
             'purge_running' => $this->getOption('purge_running', $options, 60),
             'daylight_saving' => $this->getBooleanOption('daylight_saving', $options, false),
+            'log_retention_days' => max(0, intval($this->getOption('log_retention_days', $options, 0))),
+            'log_keep_errors' => $this->getBooleanOption('log_keep_errors', $options, true),
         ]);
     }
 

@@ -42,6 +42,7 @@ class CronMananagerCronRunProcessor extends Processor
 
         $success = $this->purgeRunning($success);
         $success = $this->runCronjobs($success);
+        $this->purgeLogs();
 
         if (!$isCli) {
             @session_write_close();
@@ -254,7 +255,6 @@ class CronMananagerCronRunProcessor extends Processor
 
             $cronjob->set('lastrun', $rundatetime);
             if ($this->cronmanager->getOption('daylight_saving') && $minutes > 60) {
-                do {
                 // Skip most of the missed runs with one relative step, but stop at least two intervals
                 // before now. A daylight saving shift is at most one hour (less than the interval), so the
                 // remaining steps are done one by one as before.
@@ -263,6 +263,7 @@ class CronMananagerCronRunProcessor extends Processor
                 if ($skip > 0) {
                     $rundatetime = date('Y-m-d H:i:s', strtotime(($skip * $minutes) . ' minutes', $base));
                 }
+                do {
                     $rundatetime = date('Y-m-d H:i:s', strtotime($minutes . ' minutes', (strtotime($rundatetime))));
                 } while (strtotime($rundatetime) < time());
             } else {
@@ -281,6 +282,39 @@ class CronMananagerCronRunProcessor extends Processor
             $cronjob->save();
         }
         return $success;
+    }
+
+    /**
+     * Delete the old cronjob logs (system settings cronmanager.log_retention_days and
+     * cronmanager.log_keep_errors). The cleanup runs at most once an hour.
+     */
+    private function purgeLogs()
+    {
+        $days = $this->cronmanager->getOption('log_retention_days');
+        if ($days < 1) {
+            return;
+        }
+        $cacheOptions = [xPDO::OPT_CACHE_KEY => 'cronmanager'];
+        $cacheManager = $this->modx->getCacheManager();
+        if ($cacheManager) {
+            if ($cacheManager->get('logpurge', $cacheOptions)) {
+                return;
+            }
+            $cacheManager->set('logpurge', time(), 3600, $cacheOptions);
+        }
+
+        $c = [
+            'logdate:<' => date('Y-m-d H:i:s', strtotime('-' . $days . ' days')),
+        ];
+        if ($this->cronmanager->getOption('log_keep_errors')) {
+            $c['error'] = 0;
+        }
+        $total = $this->modx->removeCollection('modCronjobLog', $c);
+        if ($total === false) {
+            $this->modx->log(xPDO::LOG_LEVEL_ERROR, 'The automatic cleanup of the cronjob logs failed.', '', 'CronManager');
+        } elseif ($total > 0 && $this->cronmanager->getOption('debug')) {
+            $this->modx->log(xPDO::LOG_LEVEL_ERROR, $total . ' cronjob log(s) older than ' . $days . ' days deleted.', '', 'CronManager');
+        }
     }
 
     /**

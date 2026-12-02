@@ -41,6 +41,17 @@
         "type": "combo-boolean",
         "area": "system",
         "value": "0"
+      },
+      {
+        "key": "log_retention_days",
+        "area": "system",
+        "value": "0"
+      },
+      {
+        "key": "log_keep_errors",
+        "type": "combo-boolean",
+        "area": "system",
+        "value": "1"
       }
     ]
   },
