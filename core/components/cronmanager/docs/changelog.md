@@ -9,34 +9,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Add the system settings `cronmanager.log_retention_days` and `cronmanager.log_keep_errors` for an automatic cleanup of old cronjob logs
+- Automatic cleanup of old cronjob logs (`cronmanager.log_retention_days`, `cronmanager.log_keep_errors`)
 
 ### Changed
 
-- Don't expose server paths in the manager page options
-- Require a non-empty `cronmanager.cronjob_id` for web access to cron.php
+- Require a non-empty `cronmanager.cronjob_id` for web access and generate it randomly
 - Return exit code 1 if a cronjob reports an error
-- Describe the time limit of the webcronjob and the `cronmanager.purge_running` setting in the docs
-- Describe the parameters and the exit code of the cron script and the `cronmanager.cronjob_id` upgrade note in the docs
+- Don't expose server paths and the `cronmanager.cronjob_id` (only for admins) in the manager page options
+- Extend the docs (cron script parameters, exit code, time limit, upgrade note)
 
 ### Fixed
 
-- Fix jobs getting stuck or running twice when the purge of running jobs was based on the previous run
-- Prevent concurrent cron calls from running the same job twice
-- Handle deleted snippets and fatal errors without aborting the whole cron run
-- Fix an endless loop when the interval of a cronjob is 0
-- Fix logging of snippet output that is a JSON scalar
-- Fix parsing of key-value properties without a colon or with colons in the value
-- Fix the `job` and `force` parameters in CLI mode
-- Fix the `error_only` parameter when purging logs
+- Fix cronjobs getting stuck or running twice (concurrent calls, purge of running cronjobs)
+- Fix a cron run being aborted by deleted snippets, fatal errors or non-array snippet output
+- Fix an endless loop for an interval of 0 and slow next run calculation after a long pause
+- Fix the `job` and `force` parameters (CLI mode, `force=false`)
+- Fix parsing of properties with colons in the value
+- Fix the `error_only` parameter when purging logs and the validation of ids when removing logs
 - Fix the cronjob grid not refreshing after running a cronjob from the manager
-- Fix a parse error on PHP < 7.1 caused by type hints
-- Don't expose the `cronmanager.cronjob_id` to manager users without settings permission
-- Validate the ids when removing selected logs
-- Generate the initial `cronmanager.cronjob_id` with a random value instead of a time based hash
-- Fix the snippet name in the debug log of a cronjob
-- Fix `force=false` still forcing the run of all cronjobs
-- Calculate the next run after a long pause without a loop over every missed run (also with daylight saving)
+- Fix a parse error on PHP < 7.1
 
 ## [1.5.1] - 2026-06-01
 
