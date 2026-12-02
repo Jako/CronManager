@@ -255,6 +255,14 @@ class CronMananagerCronRunProcessor extends Processor
             $cronjob->set('lastrun', $rundatetime);
             if ($this->cronmanager->getOption('daylight_saving') && $minutes > 60) {
                 do {
+                // Skip most of the missed runs with one relative step, but stop at least two intervals
+                // before now. A daylight saving shift is at most one hour (less than the interval), so the
+                // remaining steps are done one by one as before.
+                $base = strtotime($rundatetime);
+                $skip = (int)floor((time() - $base) / ($minutes * 60)) - 2;
+                if ($skip > 0) {
+                    $rundatetime = date('Y-m-d H:i:s', strtotime(($skip * $minutes) . ' minutes', $base));
+                }
                     $rundatetime = date('Y-m-d H:i:s', strtotime($minutes . ' minutes', (strtotime($rundatetime))));
                 } while (strtotime($rundatetime) < time());
             } else {
