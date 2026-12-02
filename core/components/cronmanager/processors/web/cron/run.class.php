@@ -46,8 +46,9 @@ class CronMananagerCronRunProcessor extends Processor
         if (!$isCli) {
             @session_write_close();
             if ($this->getParam('force')) {
+                // The manager expects success = true as soon as the run was executed
                 exit(json_encode([
-                    'success' => $success
+                    'success' => true
                 ]));
             } else {
                 exit(date('Y-m-d H:i:s'));
