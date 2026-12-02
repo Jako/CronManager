@@ -31,6 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Generate the initial `cronmanager.cronjob_id` with a random value instead of a time based hash
 - Fix the snippet name in the debug log of a cronjob
 - Fix `force=false` still forcing the run of all cronjobs
+- Calculate the next run after a long pause without a loop over every missed run
 
 ## [1.5.1] - 2026-06-01
 

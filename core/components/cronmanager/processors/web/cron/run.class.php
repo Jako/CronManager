@@ -258,9 +258,14 @@ class CronMananagerCronRunProcessor extends Processor
                     $rundatetime = date('Y-m-d H:i:s', strtotime($minutes . ' minutes', (strtotime($rundatetime))));
                 } while (strtotime($rundatetime) < time());
             } else {
-                do {
-                    $rundatetime = date('Y-m-d H:i:s', (strtotime($rundatetime) + ($minutes * 60)));
-                } while (strtotime($rundatetime) < time());
+                // Skip all missed runs at once: the first run time in the future on the raster of the interval
+                $interval = $minutes * 60;
+                $next = strtotime($rundatetime) + $interval;
+                $now = time();
+                if ($next < $now) {
+                    $next += (int)ceil(($now - $next) / $interval) * $interval;
+                }
+                $rundatetime = date('Y-m-d H:i:s', $next);
             }
             $cronjob->set('nextrun', $rundatetime);
             $cronjob->set('running', false);
