@@ -148,18 +148,24 @@ class CronManager
      * @param array|null $options Options to filter instead of the class options
      * @return array
      */
-    public function getManagerOptions(?array $options = null): array
+    public function getManagerOptions($options = null)
     {
-        return array_intersect_key($options ?? $this->options, array_flip([
+        $keys = [
             'assetsUrl',
             'connectorUrl',
-            'cronjob_id',
             'cronUrl',
             'debug',
             'is_admin',
             'modxversion',
             'namespace',
             'version',
-        ]));
+        ];
+        $options = ($options !== null) ? $options : $this->options;
+        $managerOptions = array_intersect_key($options, array_flip($keys));
+        // The cronjob_id is a secret and is only needed to run the cronjobs from the manager
+        if (!empty($options['is_admin']) && isset($options['cronjob_id'])) {
+            $managerOptions['cronjob_id'] = $options['cronjob_id'];
+        }
+        return $managerOptions;
     }
 }

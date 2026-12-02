@@ -23,6 +23,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fix parsing of key-value properties without a colon or with colons in the value
 - Fix the `job` and `force` parameters in CLI mode
 - Fix the `error_only` parameter when purging logs
+- Fix the cronjob grid not refreshing after running a cronjob from the manager
+- Fix a parse error on PHP < 7.1 caused by type hints
+- Don't expose the `cronmanager.cronjob_id` to manager users without settings permission
+- Validate the ids when removing selected logs
 
 ## [1.5.1] - 2026-06-01
 
