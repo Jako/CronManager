@@ -10,6 +10,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Don't expose server paths in the manager page options
+- Require a non-empty `cronmanager.cronjob_id` for web access to cron.php
+- Return exit code 1 if a cronjob reports an error
+
+### Fixed
+
+- Fix jobs getting stuck or running twice when the purge of running jobs was based on the previous run
+- Prevent concurrent cron calls from running the same job twice
+- Handle deleted snippets and fatal errors without aborting the whole cron run
+- Fix an endless loop when the interval of a cronjob is 0
+- Fix logging of snippet output that is a JSON scalar
+- Fix parsing of key-value properties without a colon or with colons in the value
+- Fix the `job` and `force` parameters in CLI mode
+- Fix the `error_only` parameter when purging logs
 
 ## [1.5.1] - 2026-06-01
 
