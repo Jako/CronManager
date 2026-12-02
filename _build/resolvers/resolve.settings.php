@@ -20,7 +20,7 @@ if ($object->xpdo) {
             $settingObject = $modx->getObject('modSystemSetting', ['key' => 'cronmanager.cronjob_id']);
             if ($settingObject) {
                 if ($settingObject->get('value') == '') {
-                    $settingObject->set('value', md5(time()));
+                    $settingObject->set('value', bin2hex(openssl_random_pseudo_bytes(16)));
                     $settingObject->save();
                     $modx->log(xPDO::LOG_LEVEL_INFO, 'cronmanager.cronjob_id filled with a random string');
                 }

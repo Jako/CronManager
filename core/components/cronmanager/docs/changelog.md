@@ -27,6 +27,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fix a parse error on PHP < 7.1 caused by type hints
 - Don't expose the `cronmanager.cronjob_id` to manager users without settings permission
 - Validate the ids when removing selected logs
+- Generate the initial `cronmanager.cronjob_id` with a random value instead of a time based hash
+- Fix the snippet name in the debug log of a cronjob
+- Fix `force=false` still forcing the run of all cronjobs
 
 ## [1.5.1] - 2026-06-01
 

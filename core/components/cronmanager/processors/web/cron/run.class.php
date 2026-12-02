@@ -45,7 +45,7 @@ class CronMananagerCronRunProcessor extends Processor
 
         if (!$isCli) {
             @session_write_close();
-            if ($this->getParam('force')) {
+            if ($this->getForce()) {
                 // The manager expects success = true as soon as the run was executed
                 exit(json_encode([
                     'success' => true
@@ -70,6 +70,16 @@ class CronMananagerCronRunProcessor extends Processor
             return $_REQUEST[$key];
         }
         return isset($this->cliParams[$key]) ? $this->cliParams[$key] : null;
+    }
+
+    /**
+     * Get the force parameter as boolean ("false", "0" and "" are false).
+     *
+     * @return bool
+     */
+    private function getForce()
+    {
+        return filter_var($this->getParam('force'), FILTER_VALIDATE_BOOLEAN);
     }
 
     /**
@@ -156,7 +166,7 @@ class CronMananagerCronRunProcessor extends Processor
      */
     private function runCronjobs($success)
     {
-        $force = $this->getParam('force');
+        $force = $this->getForce();
         $job = $this->getParam('job');
 
         // Determine all cronjobs that need to be executed
@@ -197,7 +207,9 @@ class CronMananagerCronRunProcessor extends Processor
             }
 
             if ($this->cronmanager->getOption('debug')) {
-                $this->modx->log(xPDO::LOG_LEVEL_ERROR, 'CronManager Job: ' . $cronjob->get('title') . ' (' . $cronjob->get('id') . ') properties: ' . print_r($properties, true), '', 'CronManager');
+                $debugSnippet = $cronjob->getOne('Snippet');
+                $snippetName = $debugSnippet ? $debugSnippet->get('name') : '';
+                $this->modx->log(xPDO::LOG_LEVEL_ERROR, 'CronManager Job: ' . ($snippetName ?: 'unknown snippet') . ' (' . $cronjob->get('id') . ') properties: ' . print_r($properties, true), '', 'CronManager');
             }
             $this->modx->resource = $this->modx->getObject('modResource', $this->modx->getOption('site_start'));
 
