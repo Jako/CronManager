@@ -87,7 +87,8 @@ CronManager.grid.CronJobLog = function (config) {
                 scope: this
             },
             menuDisabled: true,
-            width: 30
+            width: 30,
+            fixed: true
         }],
         tbar: [{
             xtype: 'splitbutton',
