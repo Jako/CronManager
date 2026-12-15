@@ -16,7 +16,18 @@ class CronMananagerSnippetGetListProcessor extends ObjectGetListProcessor
     public $objectType = 'cronmanager.snippet';
 
     public $search = ['name'];
-    public $nameField = 'pagetitle';
+    public $nameField = 'name';
+
+    /**
+     * {@inheritDoc}
+     * @param array $list
+     * @return array
+     */
+    public function beforeIteration(array $list)
+    {
+        // A cronjob needs a snippet, so don't add the empty entry of the combo
+        return $list;
+    }
 
     /**
      * @param xPDOObject $object

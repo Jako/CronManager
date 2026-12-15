@@ -87,7 +87,8 @@ CronManager.grid.CronJobLog = function (config) {
                 scope: this
             },
             menuDisabled: true,
-            width: 30
+            width: 30,
+            fixed: true
         }],
         tbar: [{
             xtype: 'splitbutton',
@@ -253,22 +254,18 @@ Ext.extend(CronManager.grid.CronJobLog, MODx.grid.Grid, {
         fullLog.show(e.target);
     },
     purgeLogs: function () {
-        var grid = Ext.getCmp(this.ident + '-cronmanager-grid-cronjoblog');
-        if (!grid) {
-            return false;
-        }
         MODx.msg.confirm({
             title: _('cronmanager.logs_purge_title'),
             text: _('cronmanager.logs_purge_confirm'),
-            url: grid.url,
+            url: this.config.url,
             params: {
                 action: 'mgr/cronjoblogs/purgelogs',
-                cronjob: grid.baseParams.cronjob
+                cronjob: this.getStore().baseParams.cronjob
             },
             listeners: {
                 success: {
                     fn: function (r) {
-                        grid.refresh();
+                        this.refresh();
                     },
                     scope: this
                 }

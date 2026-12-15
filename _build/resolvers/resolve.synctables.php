@@ -84,7 +84,7 @@ $updateTableColumns = function ($modx, $table, $isMariaDB) use ($normalizeType, 
         unset($existingColumns[$column]);
 
         // The expected values follow the column definition of xPDOManager::getColumnDef
-        $dbtype = strtolower($meta['dbtype'] ?? '');
+        $dbtype = strtolower(isset($meta['dbtype']) ? $meta['dbtype'] : '');
         $expectedType = $dbtype;
         if (isset($meta['precision']) && $meta['precision'] !== '') {
             $expectedType .= '(' . $meta['precision'] . ')';
@@ -109,8 +109,8 @@ $updateTableColumns = function ($modx, $table, $isMariaDB) use ($normalizeType, 
             }
         }
         $pk = $modx->getPK($table);
-        $expectedAutoIncrement = (($meta['index'] ?? '') === 'pk' && ($meta['generated'] ?? '') === 'native' && !is_array($pk) && $modx->getPKType($table) === 'integer')
-            || stripos($meta['extra'] ?? '', 'auto_increment') !== false;
+        $expectedAutoIncrement = ((isset($meta['index']) ? $meta['index'] : '') === 'pk' && (isset($meta['generated']) ? $meta['generated'] : '') === 'native' && !is_array($pk) && $modx->getPKType($table) === 'integer')
+            || stripos(isset($meta['extra']) ? $meta['extra'] : '', 'auto_increment') !== false;
         if ($expectedAutoIncrement !== (stripos($existing['EXTRA'], 'auto_increment') !== false)) {
             $differences[] = 'auto_increment';
         }
@@ -153,7 +153,7 @@ $updateTableIndexes = function ($modx, $table) {
             continue;
         }
         $columns = [];
-        foreach ($meta['columns'] ?? [] as $column => $columnMeta) {
+        foreach (isset($meta['columns']) ? $meta['columns'] : [] as $column => $columnMeta) {
             $columns[] = $column . (!empty($columnMeta['length']) ? '(' . $columnMeta['length'] . ')' : '');
         }
         $expected = [

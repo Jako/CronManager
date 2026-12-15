@@ -40,7 +40,7 @@ class CronManager
      * The version
      * @var string $version
      */
-    public $version = '1.5.1';
+    public $version = '1.5.2';
 
     /**
      * The class options
@@ -101,6 +101,8 @@ class CronManager
             'cronjob_id' => $this->getOption('cronjob_id', $options, false),
             'purge_running' => $this->getOption('purge_running', $options, 60),
             'daylight_saving' => $this->getBooleanOption('daylight_saving', $options, false),
+            'log_retention_days' => max(0, intval($this->getOption('log_retention_days', $options, 0))),
+            'log_keep_errors' => $this->getBooleanOption('log_keep_errors', $options, true),
         ]);
     }
 
@@ -140,5 +142,32 @@ class CronManager
     {
         $option = $this->getOption($key, $options, $default);
         return ($option === 'true' || $option === true || $option === '1' || $option === 1);
+    }
+
+    /**
+     * Get the options used by the manager scripts, so that no server paths are output in the manager
+     *
+     * @param array|null $options Options to filter instead of the class options
+     * @return array
+     */
+    public function getManagerOptions($options = null)
+    {
+        $keys = [
+            'assetsUrl',
+            'connectorUrl',
+            'cronUrl',
+            'debug',
+            'is_admin',
+            'modxversion',
+            'namespace',
+            'version',
+        ];
+        $options = ($options !== null) ? $options : $this->options;
+        $managerOptions = array_intersect_key($options, array_flip($keys));
+        // The cronjob_id is a secret and is only needed to run the cronjobs from the manager
+        if (!empty($options['is_admin']) && isset($options['cronjob_id'])) {
+            $managerOptions['cronjob_id'] = $options['cronjob_id'];
+        }
+        return $managerOptions;
     }
 }

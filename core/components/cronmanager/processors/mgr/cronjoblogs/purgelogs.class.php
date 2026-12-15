@@ -13,7 +13,7 @@ class CronManagerPurgelogsProcessor extends Processor
     public function process()
     {
         $cronjob = $this->getProperty('cronjob');
-        $error_only = (bool)$this->getProperty('error_only', true);
+        $error_only = filter_var($this->getProperty('error_only', true), FILTER_VALIDATE_BOOLEAN);
 
         $c = [];
         if ($cronjob) {

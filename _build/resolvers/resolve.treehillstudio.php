@@ -75,7 +75,7 @@ switch ($options[xPDOTransport::PACKAGE_ACTION]) {
 
 $params = [
     'name' => $options['namespace'],
-    'uuid' => $modx->uuid ?? 'unknown',
+    'uuid' => isset($modx->uuid) ? $modx->uuid : 'unknown',
     'host' => $modx->getOption('http_host', null, 'unknown'),
     'php_version' => phpversion(),
     'modx_version' => $modxVersion,

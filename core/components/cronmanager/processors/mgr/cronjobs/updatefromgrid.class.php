@@ -24,7 +24,9 @@ class CronManagerCronjobUpdateFromGridProcessor extends CronManagerCronjobUpdate
         if (empty($data)) {
             return $this->modx->lexicon('invalid_data');
         }
-        $this->setProperties($data);
+        // The grid sends the whole (possibly stale) row, but only these fields are editable in the grid. Don't
+        // overwrite nextrun, lastrun and running, which may have been changed by a cron run in the meantime.
+        $this->setProperties(array_intersect_key($data, array_flip(['id', 'minutes', 'active'])));
         $this->unsetProperty('data');
 
         return parent::initialize();

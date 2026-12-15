@@ -87,6 +87,7 @@ CronManager.grid.CronJobs = function (config) {
         }, {
             text: _('cronmanager.run_jobs'),
             cls: 'secondary-button',
+            hidden: !CronManager.config.cronjob_id,
             handler: function () {
                 this.runCronjobs();
             }
@@ -143,11 +144,13 @@ Ext.extend(CronManager.grid.CronJobs, MODx.grid.Grid, {
             handler: this.viewlogCronjob
         });
         m.push('-');
-        m.push({
-            text: _('cronmanager.run_job'),
-            handler: this.runCronjob
-        });
-        m.push('-');
+        if (CronManager.config.cronjob_id) {
+            m.push({
+                text: _('cronmanager.run_job'),
+                handler: this.runCronjob
+            });
+            m.push('-');
+        }
         m.push({
             text: _('cronmanager.remove'),
             handler: this.removeCronjob
@@ -262,7 +265,7 @@ Ext.extend(CronManager.grid.CronJobs, MODx.grid.Grid, {
                     fn: function (result) {
                         Ext.MessageBox.alert(((id) ? _('cronmanager.job_started') : _('cronmanager.jobs_started')), url + '<br><br>' +
                             ((id) ? _('cronmanager.job_started_message', {id: id}) : _('cronmanager.jobs_started_message')));
-                        this.refresh
+                        this.refresh();
                     },
                     scope: this
                 }
@@ -288,29 +291,32 @@ Ext.extend(CronManager.grid.CronJobs, MODx.grid.Grid, {
     },
     buttonColumnRenderer: function (value, metaData) {
         metaData.css = 'x-grid-cell-icons';
+        var buttons = [
+            {
+                className: 'update',
+                icon: 'pencil-square-o',
+                text: _('cronmanager.update')
+            },
+            {
+                className: 'viewlog',
+                icon: 'list-ul',
+                text: _('cronmanager.viewlog')
+            }
+        ];
+        if (CronManager.config.cronjob_id) {
+            buttons.push({
+                className: 'run_job',
+                icon: 'rocket',
+                text: _('cronmanager.run_job')
+            });
+        }
+        buttons.push({
+            className: 'remove',
+            icon: 'trash-o',
+            text: _('cronmanager.remove')
+        });
         var values = {
-            action_buttons: [
-                {
-                    className: 'update',
-                    icon: 'pencil-square-o',
-                    text: _('cronmanager.update')
-                },
-                {
-                    className: 'viewlog',
-                    icon: 'list-ul',
-                    text: _('cronmanager.viewlog')
-                },
-                {
-                    className: 'run_job',
-                    icon: 'rocket',
-                    text: _('cronmanager.run_job')
-                },
-                {
-                    className: 'remove',
-                    icon: 'trash-o',
-                    text: _('cronmanager.remove')
-                }
-            ]
+            action_buttons: buttons
         };
         return this.buttonColumnTpl.apply(values);
     },

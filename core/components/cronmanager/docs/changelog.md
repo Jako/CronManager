@@ -5,6 +5,29 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.5.2] - 2026-12-15
+
+### Added
+
+- Automatic cleanup of old cronjob logs (`cronmanager.log_retention_days`, `cronmanager.log_keep_errors`)
+
+### Changed
+
+- Require a non-empty, randomly generated `cronmanager.cronjob_id` for web access and don't expose server paths and the id (except for admins) in the manager
+- Return exit code 1 if a cronjob reports an error and remove the time limit on the command line
+- Extend the docs
+
+### Fixed
+
+- Fix cronjobs getting stuck or running twice, or runs being aborted by deleted snippets, fatal errors or failed saves
+- Fix an endless loop for an interval of 0 and slow next run calculation after a long pause
+- Fix the `job` and `force` parameters, a forced run moving the schedule and inline edits overwriting the next run
+- Fix the parsing of properties (colons in values, scalar JSON values)
+- Fix the purge and delete actions of the log grid, the refresh of the cronjob grid and the empty entry in the snippet combo
+- Fix invalid settings grid data and array parameters of the cron script
+- Fix parse errors on PHP < 7.1 (cron script and setup resolvers)
+- Fix several French and German translations
+
 ## [1.5.1] - 2026-06-01
 
 ### Added

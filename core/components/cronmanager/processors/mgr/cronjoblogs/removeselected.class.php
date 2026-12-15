@@ -1,6 +1,6 @@
 <?php
 /**
- * Remove selected cronjobs
+ * Remove selected cronjob logs
  *
  * @package cronmanager
  * @subpackage processors
@@ -8,24 +8,19 @@
 
 use TreehillStudio\CronManager\Processors\Processor;
 
-class CronManagerCronjobRemoveselectedProcessor extends Processor
+class CronManagerCronjoblogsRemoveselectedProcessor extends Processor
 {
     public function process()
     {
-        $logIds = $this->getProperty('ids');
+        $logIds = array_filter(array_map('intval', explode(',', (string)$this->getProperty('ids'))));
         if (empty($logIds)) {
-            return false;
+            return $this->failure($this->modx->lexicon('invalid_data'));
         }
-        $logIds = explode(',', $logIds);
-        foreach ($logIds as $logId) {
-            /** @var $modCronjobLog modCronjobLog */
-            $modCronjobLog = $this->modx->getObject('modCronjobLog', $logId);
-            if ($modCronjobLog) {
-                $modCronjobLog->remove();
-            }
+        if ($this->modx->removeCollection('modCronjobLog', ['id:IN' => array_values($logIds)]) === false) {
+            return $this->failure($this->modx->lexicon('cronmanager.logs_purge_db_err'));
         }
         return $this->success();
     }
 }
 
-return 'CronManagerCronjobRemoveselectedProcessor';
+return 'CronManagerCronjoblogsRemoveselectedProcessor';
